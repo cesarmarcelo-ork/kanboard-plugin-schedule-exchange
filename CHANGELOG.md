@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- **Corrige a incompatibilidade com Kanboard 1.2.58 ou superior (erro fatal ao carregar o plugin)**: o Kanboard 1.2.58 acrescentou o parâmetro opcional `$updateTaskTimeTracking` a `SubtaskModel::create()`, e a sobrescrita do plugin declarava só `create(array $values)`. A assinatura agora é compatível com 1.2.50 a 1.2.60 e posteriores. A versão 0.1.2 e anteriores **não devem ser usadas com Kanboard 1.2.58 ou superior**.
+
 - **Corrige o cadastro de dependências de planejamento no PostgreSQL**: a verificação de duplicidade usava `? IS NULL` com parâmetro sem tipo, que o PostgreSQL recusa (`could not determine data type of parameter`). SQLite, MySQL e MariaDB não eram afetados.
 - Novo teste de integração com banco real (`tests/test_database_integration.php`) e job de CI que o executa em SQLite, PostgreSQL 16, MySQL 8.4 e MariaDB 11: migração do esquema, dependências (incluindo duplicidade e ciclo), conclusão real, exportação, conversão de subtarefa e remoção em cascata.
 - CI passa a testar também PHP 8.5 e Kanboard 1.2.60.

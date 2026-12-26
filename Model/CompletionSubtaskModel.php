@@ -4,11 +4,15 @@ namespace Kanboard\Plugin\ScheduleExchange\Model;
 /** Preserve native model behavior, including events and effort aggregation. */
 class CompletionSubtaskModel extends \Kanboard\Model\SubtaskModel
 {
-    public function create(array $values)
+    /**
+     * Kanboard 1.2.58 added the optional $updateTaskTimeTracking argument. Declaring it keeps
+     * the signature compatible with 1.2.50 to 1.2.60 and later (older cores ignore the extra argument).
+     */
+    public function create(array $values, $updateTaskTimeTracking = true)
     {
         $completion = new SubtaskCompletionModel($this->db->getConnection());
-        return $completion->atomic(function () use ($values, $completion) {
-            $id = parent::create($values);
+        return $completion->atomic(function () use ($values, $updateTaskTimeTracking, $completion) {
+            $id = parent::create($values, $updateTaskTimeTracking);
             if ($id !== false) {
                 $row = $this->getById($id);
                 $completion->transition($id, self::STATUS_TODO, $row['status'], (int)$this->userSession->getId());
