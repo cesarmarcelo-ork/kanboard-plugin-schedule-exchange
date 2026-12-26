@@ -70,6 +70,8 @@ jobs:
         run: php tests/test_dependency_export_mspdi.php
       - name: Verify precise card and subtask dates before XML export
         run: php tests/test_export_date_validation.php
+      - name: Verify actionable export problem messages
+        run: php tests/test_export_problems.php
       - name: Verify EN/PT-BR user interface translations
         run: python3 tests/verify_i18n_v050.py
       - name: Verify actual completion lifecycle

@@ -5,6 +5,7 @@ namespace Kanboard\Plugin\ScheduleExchange\Controller;
 use Kanboard\Controller\BaseController;
 use Kanboard\Plugin\ScheduleExchange\Exporter\ProjectXmlExporter;
 use Kanboard\Plugin\ScheduleExchange\Exporter\ExportDateValidationException;
+use Kanboard\Plugin\ScheduleExchange\Exporter\ExportProblemDescriber;
 use Kanboard\Plugin\ScheduleExchange\Model\SubtaskPlanModel;
 use Kanboard\Plugin\ScheduleExchange\Model\SubtaskCompletionModel;
 use Kanboard\Plugin\ScheduleExchange\Model\PlanningDependencyModel;
@@ -62,12 +63,15 @@ class ScheduleExchangeController extends BaseController
             return;
         } catch (\InvalidArgumentException $e) {
             // Other source validation errors are also user errors, not internal server errors.
+            $problem = ExportProblemDescriber::describe($e->getMessage(), 't');
             $this->response->html(
                 '<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8">' .
                 '<title>Exportação não realizada</title></head><body>' .
-                '<h1>Exportação XML não realizada</h1>' .
-                '<p>O projeto contém dados de planejamento inválidos. Revise os cartões, subtarefas e dependências antes de tentar novamente.</p>' .
-                '</body></html>',
+                '<main><h1>Exportação XML não realizada</h1>' .
+                '<p>' . htmlspecialchars($problem['message'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' .
+                '<p><small>' . htmlspecialchars(t('Technical detail'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ': ' .
+                htmlspecialchars($problem['detail'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</small></p>' .
+                '</main></body></html>',
                 422
             );
             return;
