@@ -1,6 +1,6 @@
 # Changelog
 
-## Não publicado
+## 0.1.2 - Dependências preservadas na conversão e erros de exportação explicados (2026-12-26)
 
 - Converter uma subtarefa em tarefa deixa de apagar as dependências de planejamento dela: as dependências são religadas ao novo cartão, com o mesmo tipo (FS/SS/FF/SF) e a mesma defasagem. Se não for possível religá-las, o novo cartão é removido e a subtarefa permanece.
 - A exportação que falha por motivos além de datas (por exemplo, dependência em cartão-resumo sem início planejado, ciclo, mais de um cartão pai) passa a dizer o que corrigir, em português, com o detalhe técnico em separado, em vez de uma mensagem única.
