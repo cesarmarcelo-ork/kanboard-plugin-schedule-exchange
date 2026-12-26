@@ -25,22 +25,22 @@ For a subtask, both the parent task ID and the native subtask ID are mandatory.
 
 ## Relationship rules
 
-The schema is prepared for:
+The model supports:
 
 - FS — Finish to Start
 - SS — Start to Start
 - FF — Finish to Finish
 - SF — Start to Finish
 
-The first user interface may default to FS with zero lag, but the data model already supports all four relationship types.
+The user interface defaults to FS with zero lag; all four relationship types are available.
 
-Lag is stored in integer calendar days in the initial development model. Calendar-aware lag semantics can evolve later without changing endpoint identity.
+Lag is stored in integer calendar days (between -3650 and 3650). Calendar-aware lag semantics can evolve later without changing endpoint identity.
 
 ## Persistence
 
 New Exchange-specific data is stored in `schedule_exchange_dependencies`.
 
-The inherited `schedule_export_*` tables remain unchanged in the development branch so the cloned v0.6.1 scheduling and completion behavior can be validated before any data migration is attempted.
+Subtask plans and actual completion use the `schedule_export_*` tables (the names come from the former Schedule Export plugin and are kept so existing data continues to work).
 
 ## Validation
 
@@ -53,25 +53,10 @@ The model rejects:
 - self-dependencies
 - unsupported relationship types
 - exact duplicate dependencies
+- circular chains
 
-## XML direction
+## XML export
 
-The future MSPDI exchange layer will map each Kanboard activity to an XML UID while preserving native Kanboard IDs in Exchange metadata. Predecessor links will reference XML UIDs, but round-trip matching back to Kanboard must use the preserved native IDs.
+Each Kanboard activity is mapped to a unique XML UID; predecessor links reference those UIDs, and native Kanboard IDs are preserved in the task notes. Card summaries use an auxiliary original-period row as the dependency endpoint (see the README).
 
-## Current development status
-
-Implemented in `0.1.0-dev`:
-
-- database schema for SQLite, MySQL and PostgreSQL
-- `PlanningDependencyModel`
-- validation for the four endpoint combinations
-- FS/SS/FF/SF relation storage
-- lag storage
-
-Not yet implemented:
-
-- Kanboard dependency user interface
-- cycle detection across the complete network
-- XML export of Exchange dependencies
-- XML import / dry-run reconciliation
-- OrkFlow round-trip integration
+Not implemented: importing an XML file back into Kanboard, and any automatic rescheduling.

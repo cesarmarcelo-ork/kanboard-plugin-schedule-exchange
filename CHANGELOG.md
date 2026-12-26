@@ -1,12 +1,14 @@
 # Changelog
 
-## Não publicado
+## 0.1.3 - Compatibilidade com Kanboard 1.2.58+, PostgreSQL e documentação (2026-12-26)
 
 - **Corrige a incompatibilidade com Kanboard 1.2.58 ou superior (erro fatal ao carregar o plugin)**: o Kanboard 1.2.58 acrescentou o parâmetro opcional `$updateTaskTimeTracking` a `SubtaskModel::create()`, e a sobrescrita do plugin declarava só `create(array $values)`. A assinatura agora é compatível com 1.2.50 a 1.2.60 e posteriores. A versão 0.1.2 e anteriores **não devem ser usadas com Kanboard 1.2.58 ou superior**.
 
 - **Corrige o cadastro de dependências de planejamento no PostgreSQL**: a verificação de duplicidade usava `? IS NULL` com parâmetro sem tipo, que o PostgreSQL recusa (`could not determine data type of parameter`). SQLite, MySQL e MariaDB não eram afetados.
 - Novo teste de integração com banco real (`tests/test_database_integration.php`) e job de CI que o executa em SQLite, PostgreSQL 16, MySQL 8.4 e MariaDB 11: migração do esquema, dependências (incluindo duplicidade e ciclo), conclusão real, exportação, conversão de subtarefa e remoção em cascata.
 - CI passa a testar também PHP 8.5 e Kanboard 1.2.60.
+- Documentação reorganizada: README (inglês e português) com requisitos, instalação, atualização, desinstalação, permissões, limitações e solução de problemas; `SECURITY.md`, `CONTRIBUTING.md` e modelos de issue e de pull request. Notas internas de desenvolvimento (homologações antigas, migração do Schedule Export, roteiros de laboratório) foram removidas do repositório; continuam no histórico do Git.
+- Nova *release workflow*: ao publicar uma release, o CI gera o ZIP, o `SHA256SUMS` e a atestação de procedência, e os anexa à release.
 
 - Falhas internas do exportador (por exemplo, número de cartão acima do limite de UID do MSPDI, ou hierarquia que não pôde ser ordenada) deixam de cair na página genérica de erro do Kanboard e passam a mostrar uma mensagem clara em português, com o detalhe técnico separado.
 

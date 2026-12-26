@@ -1,0 +1,38 @@
+name: Release package
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check that the tag matches the plugin version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          grep -q "return '${VERSION}';" Plugin.php || { echo "Tag $TAG does not match Plugin.php"; exit 1; }
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+      - name: Build and verify the installable package
+        run: |
+          python3 tests/package_release.py "dist/ScheduleExchange-${VERSION}.zip"
+          (cd dist && sha256sum "ScheduleExchange-${VERSION}.zip" > SHA256SUMS && cat SHA256SUMS)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/ScheduleExchange-${{ env.VERSION }}.zip
+      - name: Attach the package and checksums to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" "dist/ScheduleExchange-${VERSION}.zip" dist/SHA256SUMS --clobber
