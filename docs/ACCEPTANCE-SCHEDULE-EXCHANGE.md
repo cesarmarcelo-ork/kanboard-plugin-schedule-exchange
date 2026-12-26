@@ -1,8 +1,8 @@
-# Schedule Exchange - functional acceptance and remaining release gates
+# Schedule Exchange - functional acceptance
 
 ## Evidence and scope
 
-The **TESTE SUBTAREFAS** project (#44, private homelab Kanboard, November 2026) used cards A/B and native subtasks A.1/B.1. Functional XML exports were opened in ProjectLibre and inspected with the predecessor column and Gantt arrows. These are **manual acceptance observations**; project files themselves remain private and are not committed.
+A private test project with cards A/B and native subtasks A.1/B.1 (November 2026, ProjectLibre 1.9.8) was exported and opened in ProjectLibre, then inspected with the predecessor column and Gantt arrows. These are **manual acceptance observations**; the project files themselves are not committed.
 
 | Acceptance test | Relationship | Observed predecessor field | Outcome |
 |---|---|---|---|
@@ -22,17 +22,17 @@ Card summary entities were represented by their original-period auxiliary rows i
 
 - `tests/test_dependency_endpoints.php`: endpoint type combinations, project membership, duplicates, circular registration and deletion.
 - `tests/test_dependency_export_mspdi.php`: four relationship types, lag encoding, UID uniqueness, cycle rejection, invalid ownership and refusal to silently drop legacy links.
-- The CI workflow includes PHP 8.1–8.4 and integration checks against Kanboard 1.2.50 and 1.2.57.
+- `tests/test_database_integration.php`: the complete plugin flow on a real Kanboard database (SQLite, PostgreSQL, MySQL, MariaDB).
+- The CI workflow runs PHP 8.1–8.5 and integration checks against Kanboard 1.2.50, 1.2.57 and 1.2.60.
 - Some tests use synthetic fixture dates rather than live project database data; both are relevant and must not be conflated.
 
-## Known limitations and release gates
+## Known limitations
 
-1. **Calendar/duration presentation** varies across ProjectLibre and Open Planner Studio even when the XML contains identical original timestamps. The export uses 24x7 metadata; a planner may recalculate or display duration in its own convention.
-2. **Full destination interoperability** is not certified: ProjectLibre dependency recognition was manually verified; Open Planner Studio and OrkFlow Gantt Kanboard dependency rendering and CPM policies require independent checks.
-3. **Summary-card endpoints** map to original-period auxiliary rows. A card with no suitable planned start may cause explicit export failure; this is preferable to silently dropping a dependency.
-4. **Legacy simplified export** is unsuitable when native-subtask dependencies are present.
-5. **Cycles and identities** are checked at registration/export, but time feasibility and resource leveling are intentionally left to scheduling tools.
-6. Before a stable release, run regression tests on the actual packaged candidate, confirm current branch CI, verify clean installation/migration and restore procedure, inspect any reviewer feedback, and publish a changelog and compatible version metadata.
+1. **Calendar/duration presentation** varies across planners even when the XML contains identical original timestamps. The export uses 24x7 metadata; a planner may recalculate or display duration in its own convention.
+2. **Destination interoperability** is not certified: ProjectLibre dependency recognition was verified by hand; other planners (Open Planner Studio, Microsoft Project) have not been verified for dependency rendering or critical-path policy.
+3. **Summary-card endpoints** map to original-period auxiliary rows. A card with no suitable planned start causes an explicit export failure, which is preferable to silently dropping a dependency.
+4. **Legacy simplified export** (`?subtasks=legacy`) is unsuitable when subtask dependencies are present.
+5. **Cycles and identities** are checked at registration and export; time feasibility and resource leveling are intentionally left to scheduling tools.
 
 ## Design boundary
 
