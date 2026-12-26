@@ -10,6 +10,7 @@ namespace Kanboard\Model {
 }
 namespace {
     require __DIR__.'/../Model/SubtaskPlanModel.php';
+    require __DIR__.'/../Model/PlanningDependencyModel.php';
     require __DIR__.'/../Model/PlannedSubtaskConversionModel.php';
     require __DIR__.'/../Schema/Sqlite.php';
 
@@ -46,6 +47,10 @@ namespace {
                 'column_id'=>1,'category_id'=>0,'color_id'=>'blue');
         }
     }
+    class FakeTaskRemoval {
+        public $removed = array();
+        public function remove($id) { $this->removed[] = $id; return true; }
+    }
     class FakeTaskCreation {
         public $values = array();
         public $result = 42;
@@ -69,12 +74,20 @@ namespace {
         time_estimated REAL,time_spent REAL,user_id INTEGER)');
     $pdo->exec('INSERT INTO projects VALUES(1)');
     $pdo->exec('INSERT INTO tasks VALUES(10,1)');
+    $pdo->exec('INSERT INTO tasks VALUES(11,1)');
+    $pdo->exec('INSERT INTO tasks VALUES(42,1)');
     $pdo->exec("INSERT INTO subtasks VALUES(100,10,'Planned',3.5,1.25,7)");
     $pdo->exec("INSERT INTO subtasks VALUES(101,10,'No dates',0,0,7)");
     \Kanboard\Plugin\ScheduleExchange\Schema\version_1($pdo);
+    \Kanboard\Plugin\ScheduleExchange\Schema\version_3($pdo);
     $plans = new \Kanboard\Plugin\ScheduleExchange\Model\SubtaskPlanModel($pdo);
     $plans->save(1,10,100,'2026-11-03T09:00:00','2026-11-06T17:00:00',480,array(1,2,3,4,5),7);
 
+    // Planning dependencies that reference the subtask on both sides.
+    $deps = new \Kanboard\Plugin\ScheduleExchange\Model\PlanningDependencyModel($pdo);
+    $deps->create(1,'task',11,null,'subtask',10,100,'SS',2,7);
+    $deps->create(1,'subtask',10,100,'task',10,null,'FF',-1,7);
+    $removed = new FakeTaskRemoval();
     $subtasks = new FakeSubtask($pdo);
     $created = new FakeTaskCreation();
     $metadata = new FakeMetadata();
@@ -85,7 +98,7 @@ namespace {
         'db'=>new FakeDatabase($pdo), 'subtaskModel'=>$subtasks,
         'taskFinderModel'=>new FakeTaskFinder(), 'taskCreationModel'=>$created,
         'taskMetadataModel'=>$metadata, 'linkModel'=>$link,
-        'taskLinkModel'=>$links, 'tagDuplicationModel'=>$tags
+        'taskLinkModel'=>$links, 'tagDuplicationModel'=>$tags, 'taskModel'=>$removed
     ));
     date_default_timezone_set('America/Sao_Paulo');
     check041($conversion->convertToTask(1,100)===42,'Planned conversion failed');
@@ -100,6 +113,15 @@ namespace {
     check041(count($metadata->calls)===1 && $metadata->calls[0][1]['schedule_export_workday_minutes']==='480',
         'Planning metadata not preserved');
 
+    $rows = $pdo->query('SELECT * FROM schedule_exchange_dependencies ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);
+    check041(count($rows)===2,'Planning dependencies were deleted by the conversion');
+    check041($rows[0]['to_entity_type']==='task' && (int)$rows[0]['to_task_id']===42 && $rows[0]['to_subtask_id']===null
+        && (int)$rows[0]['from_task_id']===11 && $rows[0]['relation_type']==='SS' && (int)$rows[0]['lag_days']===2,
+        'Incoming dependency was not moved to the new card with its type and lag');
+    check041($rows[1]['from_entity_type']==='task' && (int)$rows[1]['from_task_id']===42 && $rows[1]['from_subtask_id']===null
+        && (int)$rows[1]['to_task_id']===10 && $rows[1]['relation_type']==='FF' && (int)$rows[1]['lag_days']===-1,
+        'Outgoing dependency was not moved to the new card with its type and lag');
+
     check041($conversion->convertToTask(1,101)===42,'Unplanned native conversion failed');
     check041(!isset($created->values[1]['date_started']) && !isset($created->values[1]['date_due']),
         'Fabricated dates for unplanned subtask');
@@ -112,5 +134,12 @@ namespace {
     $created->result=false;
     check041($conversion->convertToTask(1,103)===false,'Failed create not detected');
     check041($subtasks->getById(103)!==false,'Failed create removed source');
-    echo "PASS: v0.4.1 conversion with dates, without dates, metadata, ownership and failure\n";
+    // If the dependencies cannot be moved, the new card is removed and the subtask stays.
+    $pdo->exec("INSERT INTO subtasks VALUES(104,10,'Broken dependencies',0,0,7)");
+    $created->result=42;
+    $pdo->exec('DROP TABLE schedule_exchange_dependencies');
+    check041($conversion->convertToTask(1,104)===false,'Dependency move failure not detected');
+    check041($removed->removed===array(42),'New card was not removed after the dependency failure');
+    check041($subtasks->getById(104)!==false,'Source subtask removed despite the dependency failure');
+    echo "PASS: v0.4.1 conversion with dates, without dates, metadata, dependencies, ownership and failure\n";
 }

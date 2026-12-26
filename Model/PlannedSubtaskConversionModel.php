@@ -75,9 +75,38 @@ class PlannedSubtaskConversionModel extends NativeConversion
             $this->taskLinkModel->create($task_id, $subtask['task_id'], $link['id']);
         }
 
+        // The subtask's planning dependencies reference it by FK with ON DELETE
+        // CASCADE. Re-point them to the new card before the subtask is removed.
+        try {
+            $this->moveDependenciesToTask((int) $project_id, (int) $subtask_id, (int) $task_id);
+        } catch (\Throwable $e) {
+            // Never leave a half-converted card behind or lose the dependencies.
+            $this->taskModel->remove($task_id);
+            return false;
+        }
+
         $this->tagDuplicationModel->duplicateTaskTags($parent['id'], $task_id);
         $this->subtaskModel->remove($subtask_id);
 
         return $task_id;
+    }
+
+    /**
+     * A subtask endpoint becomes a card endpoint of the card created from it.
+     * The dependency graph keeps its shape (the node is only renamed), so no new
+     * duplicate, self link or cycle can appear.
+     */
+    private function moveDependenciesToTask($projectId, $subtaskId, $taskId)
+    {
+        $pdo = $this->db->getConnection();
+        $now = time();
+        foreach (array('from', 'to') as $side) {
+            $stmt = $pdo->prepare(
+                'UPDATE schedule_exchange_dependencies SET ' .
+                $side . "_entity_type = 'task', " . $side . '_task_id = ?, ' . $side . '_subtask_id = NULL, updated_at = ? ' .
+                'WHERE project_id = ? AND ' . $side . '_subtask_id = ?'
+            );
+            $stmt->execute(array($taskId, $now, $projectId, $subtaskId));
+        }
     }
 }
