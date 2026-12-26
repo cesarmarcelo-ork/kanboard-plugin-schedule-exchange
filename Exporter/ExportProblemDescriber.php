@@ -27,6 +27,12 @@ class ExportProblemDescriber
             'Duplicate planning dependency' => 'The same planning dependency is registered more than once.',
             'Self dependency' => 'An activity cannot be its own predecessor.',
             'Self-dependent XML UID' => 'An activity cannot be its own predecessor.',
+            'Incomplete hierarchy' => 'The parent/child links between cards could not be ordered. Review the "is a child of" links.',
+            'Card period UID exhausted' => 'A card number is too large to be exported.',
+            'Subtask UID exhausted' => 'A card number is too large to be exported.',
+            'No more UIDs for card period rows' => 'A card number is too large to be exported.',
+            'No more UIDs for native subtasks' => 'A card number is too large to be exported.',
+            'No more UIDs for deadline markers' => 'A card number is too large to be exported.',
         );
         if (isset($fixed[$message])) {
             return array('message' => call_user_func($translate, $fixed[$message]), 'detail' => $message);

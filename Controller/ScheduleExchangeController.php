@@ -63,21 +63,31 @@ class ScheduleExchangeController extends BaseController
             return;
         } catch (\InvalidArgumentException $e) {
             // Other source validation errors are also user errors, not internal server errors.
-            $problem = ExportProblemDescriber::describe($e->getMessage(), 't');
-            $this->response->html(
-                '<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8">' .
-                '<title>Exportação não realizada</title></head><body>' .
-                '<main><h1>Exportação XML não realizada</h1>' .
-                '<p>' . htmlspecialchars($problem['message'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' .
-                '<p><small>' . htmlspecialchars(t('Technical detail'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ': ' .
-                htmlspecialchars($problem['detail'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</small></p>' .
-                '</main></body></html>',
-                422
-            );
+            $this->renderProblem($e, 422);
+            return;
+        } catch (\RuntimeException $e) {
+            // Limits the exporter cannot honour (for example exhausted UIDs). Only the
+            // exporter runs inside this try block, so no database detail can leak here.
+            $this->renderProblem($e, 500);
             return;
         }
         $filename = 'kanboard-' . $projectId . ($detailed ? '-subtarefas' : '') . '-cronograma.xml';
         $this->response->withFileDownload($filename);
         $this->response->xml($xml);
+    }
+
+    private function renderProblem(\Exception $e, $status)
+    {
+        $problem = ExportProblemDescriber::describe($e->getMessage(), 't');
+        $this->response->html(
+            '<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8">' .
+            '<title>Exportação não realizada</title></head><body>' .
+            '<main><h1>Exportação XML não realizada</h1>' .
+            '<p>' . htmlspecialchars($problem['message'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' .
+            '<p><small>' . htmlspecialchars(t('Technical detail'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ': ' .
+            htmlspecialchars($problem['detail'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</small></p>' .
+            '</main></body></html>',
+            $status
+        );
     }
 }

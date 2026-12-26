@@ -32,6 +32,12 @@ $known = array(
     'Duplicate planning dependency' => 'mais de uma vez',
     'Self dependency' => 'predecessora de si mesma',
     'Self-dependent XML UID' => 'predecessora de si mesma',
+    'Incomplete hierarchy' => 'não puderam ser ordenados',
+    'Card period UID exhausted' => 'grande demais',
+    'Subtask UID exhausted' => 'grande demais',
+    'No more UIDs for card period rows' => 'grande demais',
+    'No more UIDs for native subtasks' => 'grande demais',
+    'No more UIDs for deadline markers' => 'grande demais',
     'Ambiguous multiple parents for Kanboard card 12' => 'cartão #12 tem mais de um cartão pai',
     'Due date precedes start date for Kanboard card 7' => 'cartão #7 termina antes de começar',
     'Invalid SE_SUBTASK_PERIOD declaration on card 3' => 'cartão #3',
@@ -67,5 +73,17 @@ try {
 ensureProblem($caught !== null, 'A dependency on a summary card without a start must be rejected');
 $out = ExportProblemDescriber::describe($caught->getMessage(), $translate);
 ensureProblem(stripos($out['message'], 'data de início') !== false, 'Summary-card problem not explained: ' . $out['message']);
+
+// A card number at the MSPDI UID limit raises a RuntimeException from the exporter.
+$caught = null;
+try {
+    $exporter->generate(array('id' => 9, 'name' => 'P'), array($card(2147483647, 1000000, 1086400)), array(), '2026-11-01',
+        array(2147483647 => array(array('id' => 1, 'task_id' => 2147483647, 'title' => 'S', 'status' => 0))), true);
+} catch (\RuntimeException $e) {
+    $caught = $e;
+}
+ensureProblem($caught !== null && !($caught instanceof \InvalidArgumentException), 'UID exhaustion must be a RuntimeException');
+$out = ExportProblemDescriber::describe($caught->getMessage(), $translate);
+ensureProblem(stripos($out['message'], 'grande demais') !== false, 'UID limit not explained: ' . $out['message']);
 
 echo "PASS: export problems are described with an actionable pt-BR message\n";
