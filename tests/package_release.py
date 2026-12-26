@@ -18,7 +18,7 @@ REQUIRED = [
     "Schema/Mysql.php",
     "Schema/Postgres.php",
 ]
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 def main():
     parser = argparse.ArgumentParser()
