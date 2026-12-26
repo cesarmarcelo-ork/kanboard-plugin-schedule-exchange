@@ -1,5 +1,9 @@
 # Changelog
 
+## Não publicado
+
+- Falhas internas do exportador (por exemplo, número de cartão acima do limite de UID do MSPDI, ou hierarquia que não pôde ser ordenada) deixam de cair na página genérica de erro do Kanboard e passam a mostrar uma mensagem clara em português, com o detalhe técnico separado.
+
 ## 0.1.2 - Dependências preservadas na conversão e erros de exportação explicados (2026-12-26)
 
 - Converter uma subtarefa em tarefa deixa de apagar as dependências de planejamento dela: as dependências são religadas ao novo cartão, com o mesmo tipo (FS/SS/FF/SF) e a mesma defasagem. Se não for possível religá-las, o novo cartão é removido e a subtarefa permanece.

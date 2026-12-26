@@ -132,4 +132,6 @@ return array(
     'Card #%d has a subtask period whose end is not after its start.' => 'O cartão #%d tem um período de subtarefa cujo término não é posterior ao início.',
     'The project has invalid planning data. Review cards, subtasks and dependencies before trying again.' => 'O projeto contém dados de planejamento inválidos. Revise os cartões, subtarefas e dependências antes de tentar novamente.',
     'Technical detail' => 'Detalhe técnico',
+    'The parent/child links between cards could not be ordered. Review the "is a child of" links.' => 'Os vínculos de pai e filho entre os cartões não puderam ser ordenados. Revise os vínculos "é filho de".',
+    'A card number is too large to be exported.' => 'O número de um cartão é grande demais para ser exportado.',
 );
