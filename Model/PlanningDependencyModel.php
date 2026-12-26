@@ -107,19 +107,26 @@ class PlanningDependencyModel
 
         // One dependency per endpoint pair. Relation type and lag are properties
         // of that dependency, not a way to create duplicate parallel links.
+        // Build the NULL comparisons in SQL instead of binding "? IS NULL": PostgreSQL
+        // cannot infer the type of an untyped NULL parameter ("indeterminate datatype").
+        $where = array('project_id = ?');
+        $args = array($projectId);
+        foreach (array('from' => $from, 'to' => $to) as $side => $endpoint) {
+            $where[] = $side . '_entity_type = ?';
+            $args[] = $endpoint['type'];
+            $where[] = $side . '_task_id = ?';
+            $args[] = $endpoint['task_id'];
+            if ($endpoint['subtask_id'] === null) {
+                $where[] = $side . '_subtask_id IS NULL';
+            } else {
+                $where[] = $side . '_subtask_id = ?';
+                $args[] = $endpoint['subtask_id'];
+            }
+        }
         $duplicate = $this->pdo->prepare(
-            'SELECT id FROM schedule_exchange_dependencies
-             WHERE project_id = ?
-               AND from_entity_type = ? AND from_task_id = ?
-               AND ((from_subtask_id IS NULL AND ? IS NULL) OR from_subtask_id = ?)
-               AND to_entity_type = ? AND to_task_id = ?
-               AND ((to_subtask_id IS NULL AND ? IS NULL) OR to_subtask_id = ?)'
+            'SELECT id FROM schedule_exchange_dependencies WHERE ' . implode(' AND ', $where)
         );
-        $duplicate->execute(array(
-            $projectId,
-            $from['type'], $from['task_id'], $from['subtask_id'], $from['subtask_id'],
-            $to['type'], $to['task_id'], $to['subtask_id'], $to['subtask_id']
-        ));
+        $duplicate->execute($args);
         if ($duplicate->fetchColumn()) {
             throw new InvalidArgumentException('Dependency already exists');
         }
