@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        kanboard: ['v1.2.50', 'v1.2.57']
+        kanboard: ['v1.2.50', 'v1.2.57', 'v1.2.60']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -27,11 +27,71 @@ jobs:
         run: |
           php tests/test_kanboard_date_columns.php .kanboard-integration
           php tests/test_kanboard_completion.php .kanboard-integration
+  database-integration:
+    name: database-integration (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: 'sqlite', driver: 'sqlite', image: '', port: '', health: ''}
+          - {name: 'postgres-16', driver: 'postgres', image: 'postgres:16', port: '5432', health: 'pg_isready -U postgres'}
+          - {name: 'mysql-8.4', driver: 'mysql', image: 'mysql:8.4', port: '3306', health: 'mysqladmin ping -h 127.0.0.1 -uroot -ptest'}
+          - {name: 'mariadb-11', driver: 'mysql', image: 'mariadb:11', port: '3306', health: 'healthcheck.sh --connect --innodb_initialized'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, dom, simplexml, pdo_sqlite, pdo_pgsql, pdo_mysql
+          tools: composer
+      - uses: actions/checkout@v4
+        with:
+          repository: kanboard/kanboard
+          ref: v1.2.57
+          path: .kanboard-integration
+      - name: Install Kanboard runtime dependencies
+        working-directory: .kanboard-integration
+        run: composer install --no-dev --no-interaction --prefer-dist
+      - name: Start database service
+        if: ${{ matrix.image != '' }}
+        run: |
+          docker run -d --name db -p ${{ matrix.port }}:${{ matrix.port }} \
+            -e POSTGRES_PASSWORD=test -e POSTGRES_DB=kanboard \
+            -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABASE=kanboard \
+            -e MARIADB_ROOT_PASSWORD=test -e MARIADB_DATABASE=kanboard \
+            ${{ matrix.image }}
+          for i in $(seq 1 60); do
+            docker exec db sh -c '${{ matrix.health }}' >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          docker logs db
+          exit 1
+      - name: Configure Kanboard and install the plugin
+        run: |
+          mkdir -p .kanboard-integration/plugins
+          cp -r . .kanboard-integration/plugins/ScheduleExchange
+          rm -rf .kanboard-integration/plugins/ScheduleExchange/.kanboard-integration
+          chmod -R a+rwX .kanboard-integration/data
+          cat > .kanboard-integration/config.php <<'PHP'
+          <?php
+          if (getenv('DB_DRIVER') && getenv('DB_DRIVER') !== 'sqlite') {
+              define('DB_DRIVER', getenv('DB_DRIVER'));
+              define('DB_HOSTNAME', '127.0.0.1');
+              define('DB_USERNAME', getenv('DB_DRIVER') === 'postgres' ? 'postgres' : 'root');
+              define('DB_PASSWORD', 'test');
+              define('DB_NAME', 'kanboard');
+          }
+          PHP
+      - name: Run the full plugin flow on the real database
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+        run: php tests/test_database_integration.php "$PWD/.kanboard-integration"
   test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.1', '8.2', '8.3', '8.4']
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
